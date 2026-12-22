@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Bot, ExternalLink, Loader2, Menu, Plus, Send, Trash2 } from "lucide-react";
+import { Bot, ExternalLink, Loader2, Menu, Plus, Send, Trash2, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { catalogQuery, chaptersFor, subjectsFor, topicsFor } from "@/lib/catalog";
 import { useMe } from "@/lib/session";
+import { MarkdownLesson } from "@/components/MarkdownLesson";
 
 type AiTutorWorkspaceProps = {
   compact?: boolean;
@@ -154,16 +155,28 @@ export function AiTutorWorkspace({ compact = false, onOpenFull }: AiTutorWorkspa
         caught instanceof Error && "status" in caught
           ? Number((caught as Error & { status: unknown }).status)
           : 500;
+      const code =
+        caught instanceof Error && "code" in caught
+          ? String((caught as Error & { code: unknown }).code)
+          : "";
       setError(
         status === 429
-          ? t("ai.dailyLimit")
+          ? code === "AI_PROVIDER_RATE_LIMITED"
+            ? t("ai.providerBusy")
+            : t("ai.dailyLimit")
           : status === 401
             ? t("ai.authRequired")
             : status === 403
               ? t("ai.accessDenied")
-              : caught instanceof Error && caught.message
-                ? caught.message
-                : t("ai.errorGeneric"),
+              : status === 502 || code === "AI_PROVIDER_UNAVAILABLE"
+                ? t("ai.providerUnavailable")
+                : status === 503
+                  ? t("ai.providerUnavailable")
+                  : status === 504 || code === "AI_PROVIDER_TIMEOUT"
+                    ? t("ai.networkError")
+                    : status >= 500
+                      ? t("ai.persistenceError")
+                      : t("ai.errorGeneric"),
       );
     } finally {
       setSending(false);
@@ -217,7 +230,7 @@ export function AiTutorWorkspace({ compact = false, onOpenFull }: AiTutorWorkspa
   return (
     <div
       className={cn(
-        "grid min-h-0 overflow-hidden border-border bg-card",
+        "relative grid min-h-0 overflow-hidden border-border bg-card",
         compact
           ? "h-[min(32rem,calc(100vh-6rem))] grid-rows-[auto_minmax(0,1fr)_auto]"
           : "h-[calc(100vh-10rem)] min-h-[560px] rounded-2xl border md:grid-cols-[240px_minmax(0,1fr)]",
@@ -226,46 +239,61 @@ export function AiTutorWorkspace({ compact = false, onOpenFull }: AiTutorWorkspa
       {!compact && (
         <aside
           className={cn(
-            "border-r border-border bg-muted/25",
+            "absolute inset-y-0 left-0 z-30 w-[240px] border-r border-border bg-card shadow-xl md:static md:block md:shadow-none",
             historyOpen ? "block" : "hidden md:block",
           )}
         >
-          <div className="flex items-center justify-between border-b px-3 py-3">
-            <span className="text-sm font-bold text-heading">{t("ai.history")}</span>
+          <div className="grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-2 border-b px-3 py-3">
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(false)}
+              aria-label={t("ai.closeHistory")}
+              title={t("ai.closeHistory")}
+              className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted md:hidden"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <span className="truncate text-sm font-bold text-heading">{t("ai.history")}</span>
             <Button
               type="button"
               size="sm"
               variant="outline"
               onClick={() => void createConversation()}
+              disabled={loading}
+              className="h-9 max-w-[126px] px-2"
             >
-              <Plus className="h-4 w-4" />
-              {t("ai.new")}
+              <Plus className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 leading-tight">{t("ai.new")}</span>
             </Button>
           </div>
-          <div className="max-h-[calc(100%-57px)] overflow-y-auto p-2">
+          <div className="max-h-[calc(100%-61px)] overflow-y-auto p-2">
             {conversations.map((conversation) => (
               <div
                 key={conversation.id}
                 className={cn(
-                  "group mb-1 flex items-center gap-1 rounded-lg",
+                  "group mb-1 grid grid-cols-[minmax(0,1fr)_32px_32px] items-center rounded-lg",
                   conversationId === conversation.id && "bg-accent",
                 )}
               >
                 <button
                   type="button"
                   onClick={() => void openConversation(conversation.id)}
-                  className="min-w-0 flex-1 px-3 py-2 text-left"
+                  className="min-w-0 px-3 py-2.5 text-left"
                 >
-                  <span className="block truncate text-sm font-semibold text-heading">
+                  <span
+                    className="block truncate text-sm font-semibold text-heading"
+                    title={conversation.title}
+                  >
                     {conversation.title}
                   </span>
                 </button>
                 <button
                   type="button"
                   aria-label={t("ai.rename")}
+                  title={t("ai.rename")}
                   onClick={() => void renameConversation(conversation.id, conversation.title)}
                   disabled={renamingId === conversation.id || deletingId === conversation.id}
-                  className="rounded p-2 text-xs text-muted-foreground hover:bg-muted"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-50"
                 >
                   {renamingId === conversation.id ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -276,9 +304,10 @@ export function AiTutorWorkspace({ compact = false, onOpenFull }: AiTutorWorkspa
                 <button
                   type="button"
                   aria-label={t("ai.delete")}
+                  title={t("ai.delete")}
                   onClick={() => void deleteConversation(conversation.id)}
                   disabled={deletingId === conversation.id || renamingId === conversation.id}
-                  className="mr-1 rounded p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                 >
                   {deletingId === conversation.id ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -377,13 +406,17 @@ export function AiTutorWorkspace({ compact = false, onOpenFull }: AiTutorWorkspa
                   >
                     <div
                       className={cn(
-                        "max-w-[88%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed",
+                        "max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed",
                         message.role === "user"
                           ? "rounded-br-md bg-primary text-primary-foreground"
                           : "rounded-bl-md border border-border bg-muted/50 text-heading",
                       )}
                     >
-                      {message.content}
+                      {message.role === "assistant" ? (
+                        <MarkdownLesson content={message.content} />
+                      ) : (
+                        <span className="whitespace-pre-wrap">{message.content}</span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -476,7 +509,7 @@ export function AiTutorWorkspace({ compact = false, onOpenFull }: AiTutorWorkspa
                     event.currentTarget.form?.requestSubmit();
                   }
                 }}
-                rows={compact ? 2 : 3}
+                rows={2}
                 maxLength={4000}
                 aria-label={t("ai.inputPlaceholder")}
                 placeholder={t("ai.inputPlaceholder")}

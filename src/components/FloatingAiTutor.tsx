@@ -1,12 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bot, X } from "lucide-react";
+import { useLocation } from "@tanstack/react-router";
 import { AiTutorWorkspace } from "@/components/AiTutorWorkspace";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function FloatingAiTutor() {
   const { t } = useI18n();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
+  const isDedicatedPage = location.pathname === "/ai-tutor";
+
+  useEffect(() => {
+    if (isDedicatedPage) setOpen(false);
+  }, [isDedicatedPage]);
+
+  if (isDedicatedPage) return null;
 
   return (
     <>
@@ -29,18 +38,20 @@ export function FloatingAiTutor() {
           <AiTutorWorkspace compact onOpenFull={() => setOpen(false)} />
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-label={open ? t("ai.close") : t("ai.title")}
-        aria-expanded={open}
-        className={cn(
-          "fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl ring-4 ring-background transition-transform hover:scale-105 sm:bottom-6 sm:right-6",
-          open && "scale-95",
-        )}
-      >
-        {open ? <X className="h-5 w-5" /> : <Bot className="h-6 w-6" />}
-      </button>
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={t("ai.title")}
+          aria-expanded={false}
+          title={t("ai.title")}
+          className={cn(
+            "fixed bottom-4 right-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-xl ring-4 ring-background transition-transform hover:scale-105 sm:bottom-6 sm:right-6",
+          )}
+        >
+          <Bot className="h-6 w-6" />
+        </button>
+      )}
     </>
   );
 }

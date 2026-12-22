@@ -106,6 +106,12 @@ export function createAiTutorHandler({ env, fetcher = fetch, provider }: AiTutor
     });
   };
 
+  const readJsonArray = async (response: Response): Promise<unknown[]> => {
+    if (!response.ok) return [];
+    const payload = await response.json();
+    return Array.isArray(payload) ? payload : [];
+  };
+
   const rpc = async (name: string, body: unknown): Promise<Response> => {
     if (!supabaseUrl || !serviceRoleKey) {
       return new Response(null, { status: 503 });
@@ -120,12 +126,6 @@ export function createAiTutorHandler({ env, fetcher = fetch, provider }: AiTutor
       },
       body: JSON.stringify(body),
     });
-  };
-
-  const readJsonArray = async (response: Response): Promise<unknown[]> => {
-    if (!response.ok) return [];
-    const payload = await response.json();
-    return Array.isArray(payload) ? payload : [];
   };
 
   return async (request: Request): Promise<Response> => {
@@ -249,9 +249,6 @@ export function createAiTutorHandler({ env, fetcher = fetch, provider }: AiTutor
         "ai_conversations",
         `select=id,title,language,subject_id,chapter_id,topic_id,created_at,updated_at&user_id=eq.${encodeURIComponent(userId)}&status=eq.active&order=updated_at.desc&limit=50`,
       );
-      if (!response.ok) {
-        return jsonResponse({ error: "Conversations could not be loaded." }, 500, origin);
-      }
       return jsonResponse({ conversations: await readJsonArray(response) }, 200, origin);
     }
 
@@ -265,9 +262,6 @@ export function createAiTutorHandler({ env, fetcher = fetch, provider }: AiTutor
         track_id: profile.track_id,
         status: "active",
       });
-      if (!response.ok) {
-        return jsonResponse({ error: "The conversation could not be created." }, 500, origin);
-      }
       const created = await readJsonArray(response);
       if (!created[0]) {
         return jsonResponse({ error: "The conversation could not be created." }, 500, origin);
@@ -296,9 +290,6 @@ export function createAiTutorHandler({ env, fetcher = fetch, provider }: AiTutor
         "ai_messages",
         `select=id,role,content,created_at&conversation_id=eq.${encodeURIComponent(conversationId)}&order=created_at.asc&limit=200`,
       );
-      if (!messagesResponse.ok) {
-        return jsonResponse({ error: "Conversation history could not be loaded." }, 500, origin);
-      }
       return jsonResponse(
         { conversation, messages: await readJsonArray(messagesResponse) },
         200,
@@ -317,9 +308,6 @@ export function createAiTutorHandler({ env, fetcher = fetch, provider }: AiTutor
         "PATCH",
         { title, updated_at: new Date().toISOString() },
       );
-      if (!response.ok) {
-        return jsonResponse({ error: "The conversation could not be renamed." }, 500, origin);
-      }
       const updated = await readJsonArray(response);
       if (!updated[0]) {
         return jsonResponse({ error: "The conversation could not be renamed." }, 500, origin);
@@ -570,11 +558,16 @@ export function createAiTutorHandler({ env, fetcher = fetch, provider }: AiTutor
       });
       const providerError = error as Partial<TutorProviderError>;
       if (providerError.code === "MISSING_API_KEY") {
-        return jsonResponse({ error: "The AI provider is not configured." }, 503, origin);
+        return jsonResponse(
+          { error: "AI_PROVIDER_NOT_CONFIGURED", code: "AI_PROVIDER_NOT_CONFIGURED" },
+          503,
+          origin,
+        );
       }
       if (providerError.code === "RATE_LIMITED") {
         const headers: Record<string, unknown> = {
-          error: "The AI provider is temporarily busy. Please retry shortly.",
+          error: "AI_PROVIDER_RATE_LIMITED",
+          code: "AI_PROVIDER_RATE_LIMITED",
         };
         if (typeof providerError.retryAfter === "number") {
           headers["retryAfter"] = providerError.retryAfter;
@@ -582,9 +575,17 @@ export function createAiTutorHandler({ env, fetcher = fetch, provider }: AiTutor
         return jsonResponse(headers, 429, origin);
       }
       if (providerError.code === "TIMEOUT") {
-        return jsonResponse({ error: "The AI Tutor took too long to respond." }, 504, origin);
+        return jsonResponse(
+          { error: "AI_PROVIDER_TIMEOUT", code: "AI_PROVIDER_TIMEOUT" },
+          504,
+          origin,
+        );
       }
-      return jsonResponse({ error: "The AI Tutor is temporarily unavailable." }, 502, origin);
+      return jsonResponse(
+        { error: "AI_PROVIDER_UNAVAILABLE", code: "AI_PROVIDER_UNAVAILABLE" },
+        502,
+        origin,
+      );
     }
 
     const now = new Date().toISOString();

@@ -878,6 +878,12 @@ const fr = {
   "ai.dailyLimit": "Votre limite quotidienne de questions a été atteinte. Réessayez demain.",
   "ai.authRequired": "Reconnectez-vous pour utiliser le Tuteur IA.",
   "ai.accessDenied": "Vous n’avez pas accès au Tuteur IA.",
+  "ai.closeHistory": "Fermer l’historique",
+  "ai.providerUnavailable": "Le tuteur IA est temporairement indisponible.",
+  "ai.providerBusy": "Le service IA est momentanément occupé. Réessayez dans quelques instants.",
+  "ai.networkError":
+    "La connexion au tuteur IA a expiré ou a échoué. Vérifiez votre réseau puis réessayez.",
+  "ai.persistenceError": "La réponse a été créée, mais sa sauvegarde a échoué. Réessayez.",
 } as const;
 
 export type TKey = keyof typeof fr;
@@ -1728,6 +1734,12 @@ const ht: Record<TKey, string> = {
   "ai.dailyLimit": "Ou rive nan limit kesyon ou pou jodi a. Eseye ankò demen.",
   "ai.authRequired": "Konekte ankò pou itilize Titè IA a.",
   "ai.accessDenied": "Ou pa gen aksè ak Titè IA a.",
+  "ai.closeHistory": "Fèmen istorik la",
+  "ai.providerUnavailable": "Titè IA a pa disponib pou kounye a.",
+  "ai.providerBusy": "Sèvis IA a okipe. Eseye ankò nan yon ti moman.",
+  "ai.networkError":
+    "Koneksyon ak Titè IA a echwe oswa tan li pase. Verifye rezo a epi eseye ankò.",
+  "ai.persistenceError": "Yo te kreye repons lan, men anrejistreman li echwe. Eseye ankò.",
 };
 
 const dict: Record<Lang, Record<TKey, string>> = { fr, ht };

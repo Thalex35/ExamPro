@@ -332,8 +332,10 @@ describe("AI Tutor entitlement and Edge Function", () => {
   it("releases an atomic reservation when Groq rejects or times out", async () => {
     const fetcher = createMockFetcher();
     const released: string[] = [];
+    const calls: string[] = [];
     const trackingFetcher = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
+      calls.push(url);
       if (url.includes("/rpc/release_ai_tutor_request")) {
         released.push(url);
         return restResponse(true);
@@ -368,6 +370,7 @@ describe("AI Tutor entitlement and Edge Function", () => {
     );
     expect(response.status).toBe(429);
     expect(released).toHaveLength(1);
+    expect(calls.some((call) => call.includes("/rpc/reserve_ai_tutor_request"))).toBe(true);
   });
 
   it("denies a conversation owned by another student", async () => {
@@ -404,8 +407,10 @@ describe("AI Tutor entitlement and Edge Function", () => {
   });
 
   it("does not claim success when a required message persistence write fails", async () => {
+    const calls: string[] = [];
     const fetcher = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
+      calls.push(`${init?.method ?? "GET"} ${url}`);
       if (url.endsWith("/auth/v1/user")) return restResponse({ id: userId });
       if (url.includes("/rest/v1/user_roles")) return restResponse([{ role: "student" }]);
       if (url.includes("/rest/v1/profiles")) {
@@ -471,6 +476,10 @@ describe("AI Tutor entitlement and Edge Function", () => {
         message: "Bonjour",
       }),
     );
+    expect(
+      calls.some((call) => call.includes("POST https://supabase.example/rest/v1/ai_messages")),
+    ).toBe(true);
+    expect(await response.clone().json()).not.toHaveProperty("conversationId");
     expect(response.status).toBe(500);
   });
 });

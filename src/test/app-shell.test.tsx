@@ -104,7 +104,7 @@ describe("shared role-aware sidebar", () => {
     expect(navigationText).toContain("nav.subjects");
     expect(navigationText).toContain("course.all");
     expect(navigationText).toContain("dash.examArchive");
-    expect(navigationText).toContain("dash.comingSoon");
+    expect(navigationText).toContain("dash.aiTutor");
     expect(navigationText).not.toContain("dash.help");
     expect(navigationText).not.toContain("nav.teacherExams");
     expect(navigationText).not.toContain("nav.adminUsers");

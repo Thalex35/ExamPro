@@ -35,6 +35,12 @@ describe("role-specific route access", () => {
     expect(canAccessRolePath("/onboarding", ["student"])).toBe(true);
   });
 
+  it("allows only students to access the AI Tutor route", () => {
+    expect(canAccessRolePath("/ai-tutor", ["student"])).toBe(true);
+    expect(canAccessRolePath("/ai-tutor", ["teacher"])).toBe(false);
+    expect(canAccessRolePath("/ai-tutor", ["admin"])).toBe(false);
+  });
+
   it("allows each authenticated role to access their own notification history", () => {
     expect(canAccessRolePath("/notifications", ["student"])).toBe(true);
     expect(canAccessRolePath("/notifications", ["teacher"])).toBe(true);

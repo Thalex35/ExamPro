@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils";
 import { NotificationCenter } from "@/components/NotificationCenter";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { FloatingAiTutor } from "@/components/FloatingAiTutor";
 
 type NavItem = {
   to:
@@ -52,6 +53,7 @@ type NavItem = {
     | "/favorites"
     | "/evaluations"
     | "/progress"
+    | "/ai-tutor"
     | "/teacher"
     | "/admin"
     | "/teacher/exams"
@@ -286,6 +288,7 @@ export function AppShell({
     items.push({ to: "/favorites", key: "dash.favorites", icon: Bookmark });
     items.push({ to: "/evaluations", key: "dash.evaluations", icon: FileCheck2 });
     items.push({ to: "/progress", key: "dash.performance", icon: BarChart3 });
+    items.push({ to: "/ai-tutor", key: "dash.aiTutor", icon: Bot });
   }
   if (onboardingOnly) {
     return <div className="min-h-screen bg-background">{isLoading ? <Loading /> : children}</div>;
@@ -414,36 +417,7 @@ export function AppShell({
 
           {isStudent && (
             <>
-              <p
-                className={cn(
-                  "mb-2 mt-7 px-2 text-[10px] font-bold uppercase tracking-[0.2em] text-sidebar-foreground/50",
-                  sidebarCollapsed && "lg:hidden",
-                )}
-              >
-                {t("dash.comingSoon")}
-              </p>
               <div className="flex flex-col gap-1">
-                <span
-                  aria-disabled="true"
-                  title={sidebarCollapsed ? t("dash.aiTutor") : undefined}
-                  className={cn(
-                    "flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-3 text-xs font-semibold text-sidebar-foreground/50",
-                    sidebarCollapsed && "lg:justify-center lg:px-0",
-                  )}
-                >
-                  <Bot className="h-4 w-4 shrink-0" />
-                  <span className={cn("flex-1", sidebarCollapsed && "lg:hidden")}>
-                    {t("dash.aiTutor")}
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-full bg-sidebar-primary px-2 py-0.5 text-[8px] font-bold uppercase text-sidebar-primary-foreground",
-                      sidebarCollapsed && "lg:hidden",
-                    )}
-                  >
-                    {t("dash.comingSoon")}
-                  </span>
-                </span>
                 <span
                   aria-disabled="true"
                   title={sidebarCollapsed ? t("dash.premium") : undefined}
@@ -573,6 +547,7 @@ export function AppShell({
           {isLoading ? <Loading /> : children}
         </main>
       </div>
+      {isStudent && !onboardingOnly && <FloatingAiTutor />}
     </div>
   );
 }

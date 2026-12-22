@@ -41,12 +41,17 @@ export async function invokeAiTutor(request: AiTutorRequest) {
   if (error) {
     let status = 500;
     let message = "AI Tutor request failed.";
+    let code = "AI_REQUEST_FAILED";
     try {
       const context = (error as { context?: Response }).context;
       if (context) {
         status = context.status;
-        const payload = (await context.clone().json()) as { error?: unknown };
+        const payload = (await context.clone().json()) as {
+          error?: unknown;
+          code?: unknown;
+        };
         if (typeof payload.error === "string") message = payload.error;
+        if (typeof payload.code === "string") code = payload.code;
       }
     } catch {
       // Keep a safe generic message for malformed provider responses.
@@ -55,13 +60,15 @@ export async function invokeAiTutor(request: AiTutorRequest) {
     const aiError = new Error(message) as Error & { status: number; code: string };
     aiError.status = status;
     aiError.code =
-      status === 429
-        ? "RATE_LIMITED"
-        : status === 401
-          ? "UNAUTHORIZED"
-          : status === 403
-            ? "FORBIDDEN"
-            : "AI_REQUEST_FAILED";
+      code !== "AI_REQUEST_FAILED"
+        ? code
+        : status === 429
+          ? "RATE_LIMITED"
+          : status === 401
+            ? "UNAUTHORIZED"
+            : status === 403
+              ? "FORBIDDEN"
+              : "AI_REQUEST_FAILED";
     throw aiError;
   }
   return data as

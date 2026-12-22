@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
   t: (key: string) => key,
   name: (item: { name_fr: string }) => item.name_fr,
+  pathname: "/dashboard",
 }));
 
 vi.mock("@/lib/ai-tutor", () => ({
@@ -28,6 +29,7 @@ vi.mock("@/lib/session", () => ({
 vi.mock("@tanstack/react-router", async () => {
   const React = await import("react");
   return {
+    useLocation: () => ({ pathname: mocks.pathname }),
     Link: ({ children, to, ...props }: { children: React.ReactNode; to: string }) =>
       React.createElement("a", { href: to, ...props }, children),
   };
@@ -91,6 +93,7 @@ function renderWorkspace(compact = false) {
 describe("AI Tutor workspace integration", () => {
   beforeEach(() => {
     mocks.invoke.mockReset();
+    mocks.pathname = "/dashboard";
     mocks.invoke.mockImplementation(async (request: { action: string }) => {
       if (request.action === "list") {
         return {
@@ -168,6 +171,13 @@ describe("AI Tutor workspace integration", () => {
     expect(await screen.findByRole("dialog", { name: "ai.title" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "ai.inputPlaceholder" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "ai.openFull" })).toHaveAttribute("href", "/ai-tutor");
+  });
+
+  it("hides the floating launcher on the dedicated AI Tutor route", () => {
+    mocks.pathname = "/ai-tutor";
+    renderWorkspace(true);
+    expect(screen.queryByRole("button", { name: "ai.title" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "ai.title" })).not.toBeInTheDocument();
   });
 
   it("shows daily-limit errors in localized text", async () => {

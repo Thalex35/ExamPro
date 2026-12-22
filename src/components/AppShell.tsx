@@ -310,6 +310,7 @@ export function AppShell({
     : me?.isTeacher
       ? t("teacher.title")
       : t("dash.studentSpace");
+  const isAiTutorPage = location.pathname === "/ai-tutor";
 
   return (
     <div
@@ -547,7 +548,7 @@ export function AppShell({
           {isLoading ? <Loading /> : children}
         </main>
       </div>
-      {isStudent && !onboardingOnly && <FloatingAiTutor />}
+      {isStudent && !onboardingOnly && !isAiTutorPage && <FloatingAiTutor />}
     </div>
   );
 }

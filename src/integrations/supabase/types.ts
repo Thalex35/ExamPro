@@ -649,6 +649,194 @@ export type Database = {
           },
         ];
       };
+      ai_conversations: {
+        Row: {
+          chapter_id: string | null;
+          created_at: string;
+          id: string;
+          language: string;
+          level_id: string | null;
+          model: string | null;
+          status: string;
+          subject_id: string | null;
+          title: string;
+          topic_id: string | null;
+          track_id: string | null;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          chapter_id?: string | null;
+          created_at?: string;
+          id?: string;
+          language?: string;
+          level_id?: string | null;
+          model?: string | null;
+          status?: string;
+          subject_id?: string | null;
+          title?: string;
+          topic_id?: string | null;
+          track_id?: string | null;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          chapter_id?: string | null;
+          created_at?: string;
+          id?: string;
+          language?: string;
+          level_id?: string | null;
+          model?: string | null;
+          status?: string;
+          subject_id?: string | null;
+          title?: string;
+          topic_id?: string | null;
+          track_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_conversations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_conversations_level_id_fkey";
+            columns: ["level_id"];
+            isOneToOne: false;
+            referencedRelation: "levels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_conversations_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "tracks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_conversations_subject_id_fkey";
+            columns: ["subject_id"];
+            isOneToOne: false;
+            referencedRelation: "subjects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ai_messages: {
+        Row: {
+          content: string;
+          conversation_id: string;
+          created_at: string;
+          id: string;
+          input_tokens: number | null;
+          model: string | null;
+          output_tokens: number | null;
+          role: string;
+        };
+        Insert: {
+          content: string;
+          conversation_id: string;
+          created_at?: string;
+          id?: string;
+          input_tokens?: number | null;
+          model?: string | null;
+          output_tokens?: number | null;
+          role: string;
+        };
+        Update: {
+          content?: string;
+          conversation_id?: string;
+          created_at?: string;
+          id?: string;
+          input_tokens?: number | null;
+          model?: string | null;
+          output_tokens?: number | null;
+          role?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_messages_conversation_id_fkey";
+            columns: ["conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "ai_conversations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ai_usage_daily: {
+        Row: {
+          input_tokens: number;
+          output_tokens: number;
+          request_count: number;
+          updated_at: string;
+          usage_date: string;
+          user_id: string;
+        };
+        Insert: {
+          input_tokens?: number;
+          output_tokens?: number;
+          request_count?: number;
+          updated_at?: string;
+          usage_date?: string;
+          user_id: string;
+        };
+        Update: {
+          input_tokens?: number;
+          output_tokens?: number;
+          request_count?: number;
+          updated_at?: string;
+          usage_date?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_daily_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ai_usage_reservations: {
+        Row: {
+          created_at: string;
+          id: string;
+          resolved_at: string | null;
+          status: string;
+          usage_date: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id: string;
+          resolved_at?: string | null;
+          status?: string;
+          usage_date: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          resolved_at?: string | null;
+          status?: string;
+          usage_date?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_reservations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       level_subjects: {
         Row: {
           level_id: string;
@@ -1152,6 +1340,33 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      reserve_ai_tutor_request: {
+        Args: {
+          _reservation_id: string;
+          _user_id: string;
+          _usage_date: string;
+          _daily_limit?: number;
+        };
+        Returns: number;
+      };
+      record_ai_tutor_usage: {
+        Args: {
+          _reservation_id: string;
+          _user_id: string;
+          _usage_date: string;
+          _input_tokens: number;
+          _output_tokens: number;
+        };
+        Returns: undefined;
+      };
+      release_ai_tutor_request: {
+        Args: {
+          _reservation_id: string;
+          _user_id: string;
+          _usage_date: string;
+        };
+        Returns: boolean;
+      };
       get_demo_quiz: {
         Args: {
           _chapter_id?: string | null;

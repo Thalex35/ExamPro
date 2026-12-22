@@ -10,6 +10,7 @@ const studentPaths = [
   "/favorites",
   "/evaluations",
   "/progress",
+  "/ai-tutor",
 ];
 const sharedPaths = ["/profile", "/onboarding", "/notifications"];
 const sharedPublishedContentPaths = ["/courses"];
